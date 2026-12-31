@@ -3,8 +3,8 @@
   "name": "Quality Captains",
   "author": "Dal",
   "utility": false,
-  "version": "1.7.1",
-  "description": "Unofficial fork maintained by mordzerat. Customise skills, specialisations and milestone perks. Optional xCORE support for combat modifiers and gate surveys.",
+  "version": "1.7.2",
+  "description": "Unofficial fork maintained by mordzerat. Raises the player level cap to 30. Customise skills, specialisations and milestone perks. Optional xCORE support for combat modifiers and gate surveys.",
   "gameVersion": "0.98.5a-RC10",
   "replace": [
     "data/characters/skills/helmsmanship.skill",

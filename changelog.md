@@ -144,3 +144,9 @@ We're back, baby!
 - Reused deployed fleet lists and indexed settings and gate Intel entries.
 - Fixed speed and maneuver settings that previously used the missile multiplier.
 - Registered the fork's version file and retained Dal's mod ID and optional tier files.
+
+## 1.7.2 · Unofficial fork
+
+- Raised the player level cap from 15 to 30 through the mod's settings. Officer limits and point awards per level are unchanged.
+- Added a progression test using Starsector's leveling code and updated the optional xCORE tests for 2.2.6.
+- Updated the version checker and changelog links to use the fork's `main` branch.

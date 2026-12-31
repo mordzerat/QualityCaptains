@@ -12,11 +12,13 @@ import dal.impl.campaign.skills.milestones.CaptainsMilestoneEFScript;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import org.lwjgl.util.vector.Vector2f;
 import dal.plugins.Prepared;
+import data.scripts.plugins.LevelupPluginImpl;
 
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.json.JSONArray;
+import org.json.JSONObject;
 import java.util.List;
 import java.util.Random;
 import java.util.function.BooleanSupplier;
@@ -30,6 +32,7 @@ public final class QualityCaptainsTest {
     private static boolean enabled;
     private static String version;
     private static JSONArray settings;
+    private static JSONObject modSettings;
     private static int intelReads;
 
     private static Object mock(Class<?> type) {
@@ -49,8 +52,9 @@ public final class QualityCaptainsTest {
                 case "getIntel" -> { intelReads++; yield List.of(); }
                 case "hasTag" -> true; // Hidden system. Adding Intel must never be attempted.
                 case "loadCSV" -> settings;
-                case "getSkillSpec", "getLevelupPlugin" -> mock(method.getReturnType());
-                case "getMaxLevel" -> 15;
+                case "getSkillSpec" -> mock(method.getReturnType());
+                case "getLevelupPlugin" -> new LevelupPluginImpl();
+                case "getFloat" -> (float) modSettings.getDouble((String) args[0]);
                 case "setName", "setAuthor", "setDescription", "setSpriteName", "loadTexture" -> null;
                 case "getBoolean" -> type == SettingsAPI.class;
                 case "getModManager" -> mock(method.getReturnType());
@@ -64,6 +68,15 @@ public final class QualityCaptainsTest {
                 default -> throw new AssertionError(method);
             };
         });
+    }
+
+    private static void checkProgression() {
+        var leveling = Global.getSettings().getLevelupPlugin();
+        assert leveling.getMaxLevel() == 30;
+        for (int level = 16; level <= leveling.getMaxLevel(); level++) {
+            assert leveling.getXPForLevel(level) > leveling.getXPForLevel(level - 1) : level;
+        }
+        System.out.println("PASS player level cap and increasing XP requirements through level 30");
     }
 
     private static void await(BooleanSupplier ready, Runnable pump) throws Exception {
@@ -104,6 +117,7 @@ public final class QualityCaptainsTest {
     }
 
     private static void exerciseWorkers() throws Exception {
+        System.setProperty("xcore.status", "off: standalone Jobs API test");
         var plugin = new xcore.XCorePlugin();
         plugin.onGameLoad(true);
         Runnable tick = () -> campaign.advance(0);
@@ -182,6 +196,7 @@ public final class QualityCaptainsTest {
         version = args[1];
         enabled = Boolean.parseBoolean(args[2]);
         settings = new JSONArray(Files.readString(Path.of(args[3])));
+        modSettings = new JSONObject(Files.readString(Path.of(args[4])));
         for (int i = 0; i < settings.length(); i++) {
             var row = settings.getJSONObject(i);
             switch (row.getString("fieldID")) {
@@ -191,6 +206,7 @@ public final class QualityCaptainsTest {
             }
         }
         Global.setSettings((SettingsAPI) mock(SettingsAPI.class));
+        checkProgression();
         new dal.plugins.Captains_ModPlugin().onApplicationLoad();
         assert dal.plugins.Captains_Utils.getBool("qc_installed");
         assert CaptainsCoordinatedManeuversScript.MULT_SPEED == 0.5f;

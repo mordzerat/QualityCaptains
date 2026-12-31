@@ -105,6 +105,10 @@ def verify(package):
     require(version == info["version"], "Version mismatch")
     require(info["id"] == "QualityCaptains" and info["jars"] == ["jars/Captains.jar"], "Changed mod identity")
     require(info["gameVersion"] == "0.98.5a-RC10", "Wrong Starsector target")
+    settings = json.loads(read("data/config/settings.json"))
+    require(settings.get("playerMaxLevel") == 30, "Expected player level cap of 30")
+    require(not {"officerMaxLevel", "officerMercMaxLevel", "skillPointsPerLevel",
+                 "storyPointsPerLevel"}.intersection(settings), "Unexpected progression override")
     require(version in read("changelog.md"), "Missing changelog entry")
     csv = "data/config/version/version_files.csv"
     require(side in read(csv).splitlines(), "Wrong version file registration")

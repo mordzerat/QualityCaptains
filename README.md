@@ -4,15 +4,19 @@
 
 Choose skills to suit your fleet and play style. Adjust individual effects, change skill prerequisites and earn optional perks through story milestones.
 
-[Download 1.7.1](https://github.com/mordzerat/QualityCaptains/releases/tag/v1.7.1) · [SHA-256](https://github.com/mordzerat/QualityCaptains/releases/download/v1.7.1/SHA256SUMS.txt) · Starsector 0.98.5a-RC10
+[Download 1.7.2](https://github.com/mordzerat/QualityCaptains/releases/tag/v1.7.2) · [SHA-256](https://github.com/mordzerat/QualityCaptains/releases/download/v1.7.2/SHA256SUMS.txt) · Starsector 0.98.5a-RC10
 
 ## Installation
 
 1. Close Starsector. Move any previous copy of Quality Captains outside `mods`. Keep a copy of custom settings.
-2. Extract [Quality.Captains.zip](https://github.com/mordzerat/QualityCaptains/releases/download/v1.7.1/Quality.Captains.zip) into `mods`. Check that `mod_info.json` and `jars/Captains.jar` are in the same mod folder.
-3. Enable **Quality Captains** in the launcher. Enable [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) for background calculations.
+2. Extract [Quality.Captains.zip](https://github.com/mordzerat/QualityCaptains/releases/download/v1.7.2/Quality.Captains.zip) into `mods`. Check that `mod_info.json` and `jars/Captains.jar` are in the same mod folder.
+3. Enable **Quality Captains** in the launcher. For background calculations, optionally enable [xCORE 2.2.6](https://github.com/mordzerat/xCORE/releases/tag/v2.2.6) (requires Java 28).
 
 ## Features
+
+### Player progression
+
+The player can reach **level 30** using Starsector's XP curve. Officer and mercenary level caps, skill points per level and story points per level stay unchanged. To use a different cap, close the game and edit `playerMaxLevel` in the mod's `data/config/settings.json`. The stock cap is 15.
 
 ### Skills and milestones
 
@@ -40,7 +44,7 @@ python tools/verify.py
 python tools/package.py
 ```
 
-The build runs startup, combat and campaign tests with and without xCORE. The package command writes the full ZIP and checksum to `build/`. See the [changelog](changelog.md) for changes.
+The build runs startup, leveling, combat and campaign tests with and without xCORE. It compiles Starsector's `LevelupPluginImpl.java` for tests only. The package command writes the full ZIP and checksum to `build/`. See the [changelog](changelog.md) for changes.
 
 Work on `main` in [this fork](https://github.com/mordzerat/QualityCaptains). Keep [upstream](https://github.com/Dal-041/QualityCaptains) read-only. Never submit pull requests upstream.
 

@@ -37,8 +37,8 @@ def build(game, jdk):
     def cp(paths):
         return os.pathsep.join(map(str, paths))
 
-    def compile_sources(source, out, deps):
-        files = sorted((ROOT / source).rglob("*.java"))
+    def compile_sources(source, out, deps, extra_sources=()):
+        files = [*sorted((ROOT / source).rglob("*.java")), *extra_sources]
         params = ["--release", "17", "-proc:none", "-encoding", "UTF-8",
                   "-d", str(out), "-classpath", cp(deps), *map(str, files)]
         args = work / "javac.args"
@@ -62,7 +62,8 @@ def build(game, jdk):
                 dest.writestr(ZipInfo(name), f.read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=9)
         tests = sorted((ROOT / "tests").rglob("*Test.java"))
         if tests:
-            compile_sources("tests", work / "tests", [jar, *libraries, xcore])
+            levelup = core / "data/scripts/plugins/LevelupPluginImpl.java"
+            compile_sources("tests", work / "tests", [jar, *libraries, xcore], [levelup])
             fixture = work / "settings.json"
             with (ROOT / "data/config/LunaSettings.csv").open(encoding="utf-8-sig", newline="") as f:
                 fixture.write_text(json.dumps(list(csv.DictReader(f))), encoding="utf-8")
@@ -72,7 +73,7 @@ def build(game, jdk):
                     name = ".".join(test.relative_to(ROOT / "tests").with_suffix("").parts)
                     subprocess.run([java, "-ea", "-XX:ActiveProcessorCount=4", "-Djava.awt.headless=true",
                                     "-cp", runtime, name, str(jar), TARGET, str(enabled).lower(),
-                                    str(fixture)], check=True)
+                                    str(fixture), str(ROOT / "data/config/settings.json")], check=True)
         jar.replace(ROOT / "jars/Captains.jar")
         print(f"Built {len(files)} Java 17 classes for Starsector {TARGET}")
 
