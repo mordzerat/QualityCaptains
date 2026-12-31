@@ -42,7 +42,7 @@ python tools/package.py
 
 The build runs startup, combat and campaign tests with and without xCORE. The package command writes the full ZIP and checksum to `build/`. See the [changelog](changelog.md) for changes.
 
-Work on `master` in [this fork](https://github.com/mordzerat/QualityCaptains). Keep [upstream](https://github.com/Dal-041/QualityCaptains) read-only. Never submit pull requests upstream.
+Work on `main` in [this fork](https://github.com/mordzerat/QualityCaptains). Keep [upstream](https://github.com/Dal-041/QualityCaptains) read-only. Never submit pull requests upstream.
 
 ### Credits
 

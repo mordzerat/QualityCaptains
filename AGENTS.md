@@ -3,7 +3,7 @@
 Never create or submit a pull request to the upstream Quality Captains repository. This includes draft and automated pull requests.
 
 - Use `upstream/main` only to fetch and compare Dal's source.
-- Work directly on the single `master` branch of `mordzerat/QualityCaptains`. Push commits, tags and releases only to this fork.
+- Work directly on the single `main` branch of `mordzerat/QualityCaptains`. Push commits, tags and releases only to this fork.
 - Label documentation and releases as unofficial. Preserve Dal's credits, contributor acknowledgements, source and license.
 
 ## Release checks

@@ -1,9 +1,9 @@
 {
-  "masterVersionFile": "https://raw.githubusercontent.com/mordzerat/QualityCaptains/master/qc.version",
+  "masterVersionFile": "https://raw.githubusercontent.com/mordzerat/QualityCaptains/main/qc.version",
   "modName": "Quality Captains",
   "modThreadId": 21038,
   "directDownloadURL": "https://github.com/mordzerat/QualityCaptains/releases/latest/download/Quality.Captains.zip",
-  "changelogURL": "https://raw.githubusercontent.com/mordzerat/QualityCaptains/master/changelog.md",
+  "changelogURL": "https://raw.githubusercontent.com/mordzerat/QualityCaptains/main/changelog.md",
   "modVersion": {
     "major": 1,
     "minor": 7,

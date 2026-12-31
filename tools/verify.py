@@ -108,9 +108,9 @@ def verify(package):
     require(version in read("changelog.md"), "Missing changelog entry")
     csv = "data/config/version/version_files.csv"
     require(side in read(csv).splitlines(), "Wrong version file registration")
-    match = re.fullmatch(r"https://raw\.githubusercontent\.com/mordzerat/([\w.-]+)/master/"
+    match = re.fullmatch(r"https://raw\.githubusercontent\.com/mordzerat/([\w.-]+)/main/"
                          + re.escape(side), data["masterVersionFile"])
-    require(match, "Expected this fork's master version URL")
+    require(match, "Expected this fork's main version URL")
     repo = match.group(1)
     require(repo == "QualityCaptains", "Incorrect fork")
     require(data["changelogURL"] == data["masterVersionFile"].rsplit("/", 1)[0] + "/changelog.md",
