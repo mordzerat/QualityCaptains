@@ -424,8 +424,8 @@ public class qcDynamicSettings implements LunaSettingsListener {
 		CaptainsCoordinatedManeuversScript.MULT_SHIPS = LunaSettings.getFloat("QualityCaptains", "BATTLE_NAV_MULT_SHIPS");
 		CaptainsCoordinatedManeuversScript.MULT_FIGHTERS = LunaSettings.getFloat("QualityCaptains", "BATTLE_NAV_MULT_FIGHTERS");
 		CaptainsCoordinatedManeuversScript.MULT_MISSILES = LunaSettings.getFloat("QualityCaptains", "BATTLE_NAV_MULT_MISSILES");
-		CaptainsCoordinatedManeuversScript.MULT_SPEED = LunaSettings.getFloat("QualityCaptains", "BATTLE_NAV_MULT_MISSILES");
-		CaptainsCoordinatedManeuversScript.MULT_MANEUVER = LunaSettings.getFloat("QualityCaptains", "BATTLE_NAV_MULT_MISSILES");
+		CaptainsCoordinatedManeuversScript.MULT_SPEED = LunaSettings.getFloat("QualityCaptains", "BATTLE_NAV_MULT_SPEED");
+		CaptainsCoordinatedManeuversScript.MULT_MANEUVER = LunaSettings.getFloat("QualityCaptains", "BATTLE_NAV_MULT_MANEUVER");
 		
 		CaptainsElectronicWarfareScript.BASE_MAXIMUM = LunaSettings.getFloat("QualityCaptains", "ECM_MAX");
 		CaptainsElectronicWarfareScript.JAMMER_MULT = LunaSettings.getFloat("QualityCaptains", "ECM_JAMMER_MULT");

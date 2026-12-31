@@ -1,0 +1,14 @@
+# Keep source, documentation and version metadata consistent across platforms.
+*.java text eol=lf
+*.kt text eol=lf
+*.py text eol=lf
+/README.md text eol=lf
+/AGENTS.md text eol=lf
+/mod_info.json text eol=lf
+/*.version text eol=lf
+*.jar binary
+*.png binary
+*.jpg binary
+*.ogg binary
+*.wav binary
+*.zip binary

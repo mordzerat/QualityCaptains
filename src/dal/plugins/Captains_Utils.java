@@ -93,6 +93,7 @@ import lunalib.lunaSettings.LunaSettings;
 public class Captains_Utils {
     private static final Logger LOG = Global.getLogger(Captains_Utils.class);
     private static final String PATH = "data/config/LunaSettings.csv";
+    private static final java.util.Map<String, Integer> settingRows = new java.util.HashMap<>();
     public static boolean initLoad = false;
     public static JSONArray csv;
     //public static ArrayList<String> entry = new ArrayList<String>();
@@ -123,7 +124,7 @@ public class Captains_Utils {
         	JSONObject row = csv.getJSONObject(i);
 
 			String id = row.getString("fieldID");
-			if (id == "") continue;
+			if (id.isEmpty()) continue;
 			String type = row.getString("fieldType");
 			
 			String value = row.getString("defaultValue");
@@ -134,6 +135,7 @@ public class Captains_Utils {
 			
 			ArrayList<String> entry = new ArrayList<String>();
 			entry.add(id); entry.add(type); entry.add(value); entry.add(min); entry.add(max);
+			settingRows.putIfAbsent(id, entryList.size());
 			entryList.add(entry);
 			
         }
@@ -142,11 +144,8 @@ public class Captains_Utils {
     }
     
     public static int getIndex(String id) {
-		for (int i = 0; i < entryList.size(); i++) {
-			if (entryList.get(i).get(0).equals(id)) {
-				return i;
-			}
-		}
+		Integer row = settingRows.get(id);
+		if (row != null) return row;
 		LOG.warn("QC: Did not find entry for " + id + "!");
     	return 0;
     }
@@ -698,8 +697,8 @@ public class Captains_Utils {
 		CaptainsCoordinatedManeuversScript.MULT_SHIPS = getFloat("BATTLE_NAV_MULT_SHIPS");
 		CaptainsCoordinatedManeuversScript.MULT_FIGHTERS = getFloat("BATTLE_NAV_MULT_FIGHTERS");
 		CaptainsCoordinatedManeuversScript.MULT_MISSILES = getFloat("BATTLE_NAV_MULT_MISSILES");
-		CaptainsCoordinatedManeuversScript.MULT_SPEED = getFloat("BATTLE_NAV_MULT_MISSILES");
-		CaptainsCoordinatedManeuversScript.MULT_MANEUVER = getFloat("BATTLE_NAV_MULT_MISSILES");
+		CaptainsCoordinatedManeuversScript.MULT_SPEED = getFloat("BATTLE_NAV_MULT_SPEED");
+		CaptainsCoordinatedManeuversScript.MULT_MANEUVER = getFloat("BATTLE_NAV_MULT_MANEUVER");
 		
 		CaptainsElectronicWarfareScript.BASE_MAXIMUM = getFloat("ECM_MAX");
 		CaptainsElectronicWarfareScript.JAMMER_MULT = getFloat("ECM_JAMMER_MULT");

@@ -38,9 +38,14 @@ public class CaptainsCoordinatedManeuversScript extends BaseEveryFrameCombatPlug
 	
 	public static final String BONUS_ID = "coord_maneuvers_bonus";
 	
+	private CombatEffects<CombatEffects.Bonus> effects;
+	private boolean workers;
 	private CombatEngineAPI engine;
 	public void init(CombatEngineAPI engine) {
 		this.engine = engine;
+		if (effects != null) effects.cancel();
+		effects = null;
+		workers = Global.getSettings().getModManager().isModEnabled("xcore");
 	}
 	
 	private ShipAPI prevPlayerShip = null;
@@ -59,6 +64,10 @@ public class CaptainsCoordinatedManeuversScript extends BaseEveryFrameCombatPlug
 			skipFrames = 20;
 		}
 		
+		// Allow the combat jobs API to activate before submitting during the initial HUD delay.
+		if (skipFrames != 20) {
+			effects = CombatEffects.prepare(effects, new CombatEffects.Nav(MULT_SPEED, MULT_MANEUVER, MULT_SHIPS, MULT_FIGHTERS, MULT_MISSILES), workers);
+		}
 		if (skipFrames > 0) {
 			skipFrames--;
 			return;
@@ -71,6 +80,7 @@ public class CaptainsCoordinatedManeuversScript extends BaseEveryFrameCombatPlug
 	
 	
 	private void updateForSide(CombatFleetManagerAPI manager) {
+		if (manager == null) return;
 
 //		PersonAPI commander = manager.getFleetCommander();
 //		if (commander == null) {
@@ -94,7 +104,7 @@ public class CaptainsCoordinatedManeuversScript extends BaseEveryFrameCombatPlug
 		List<DeployedFleetMemberAPI> deployed = manager.getDeployedCopyDFM();
 		for (DeployedFleetMemberAPI member : deployed) {
 			if (member.isFighterWing()) continue;
-			if (member.isStationModule()) continue;
+			if (member.isStationModule() || member.getShip() == null) continue;
 			
 			float curr = member.getShip().getMutableStats().getDynamic().getValue(Stats.COORDINATED_MANEUVERS_FLAT, 0f);
 			total += curr;
@@ -116,91 +126,43 @@ public class CaptainsCoordinatedManeuversScript extends BaseEveryFrameCombatPlug
 			return;
 		}
 		
-		//if (total > max) total = max;
-		
-		boolean includeSelf = false; //Removing this might break saves and meh
-		includeSelf = true;
-		
-		float bonus = Math.min(max, Math.max(0f, total)); //moved
-		//String targTypes = "";
+		float bonus = Math.min(max, Math.max(0f, total));
+		var values = effects.at(bonus);
 		String boonTypes = "";
-		//short targN = 0;
-		
-		if (CaptainsCoordinatedManeuversScript.AFFECTS_SPEED && CaptainsCoordinatedManeuversScript.AFFECTS_MANEUVER) {
-			boonTypes = "top speed and maneuvering";
-		} else if (CaptainsCoordinatedManeuversScript.AFFECTS_SPEED) {
-			boonTypes = "top speed";
-		} else if (CaptainsCoordinatedManeuversScript.AFFECTS_MANEUVER) {
-			boonTypes = "maneuvering";
-		}
-		
-		/*
-		if (CaptainsCoordinatedManeuversScript.APPLY_TO_SHIPS) targN++;
-		if (CaptainsCoordinatedManeuversScript.APPLY_TO_FIGHTERS) targN++;
-		if (CaptainsCoordinatedManeuversScript.APPLY_TO_MISSILES) targN++;
-		
-		if (targN >= 3) {
-			targTypes = "ships, fighters, and missiles";
-		} else if (targN == 2) {
-			if (CaptainsCoordinatedManeuversScript.APPLY_TO_SHIPS) {
-				targTypes += "ships and ";
-				if (CaptainsCoordinatedManeuversScript.APPLY_TO_FIGHTERS) targTypes += "fighters";
-				if (CaptainsCoordinatedManeuversScript.APPLY_TO_MISSILES) targTypes += "missiles";
-			} else {
-				targTypes = "fighters and missiles";
-			}
-		} else {
-			if (CaptainsCoordinatedManeuversScript.APPLY_TO_SHIPS) targTypes += "ships";
-			if (CaptainsCoordinatedManeuversScript.APPLY_TO_FIGHTERS) targTypes += "fighters";
-			if (CaptainsCoordinatedManeuversScript.APPLY_TO_MISSILES) targTypes += "missiles";
-		}
-		*/
-		for (DeployedFleetMemberAPI member : deployed) {
-			if (!APPLY_TO_FIGHTERS) { if (member.isFighterWing()) continue; }
-			if (member.getShip() == null) continue;
-			if (!APPLY_TO_FIGHTERS) { if (member.getShip().isFighter()) continue; }
-			if (!APPLY_TO_SHIPS) { if (!member.getShip().isFighter()) continue; }
-			
-			/*Dead vanilla code
-			float curr = member.getShip().getMutableStats().getDynamic().getValue(Stats.COORDINATED_MANEUVERS_FLAT, 0f);
-			if (includeSelf) curr = 0f;
-			*/
+		if (AFFECTS_SPEED && AFFECTS_MANEUVER) boonTypes = "top speed and maneuvering";
+		else if (AFFECTS_SPEED) boonTypes = "top speed";
+		else if (AFFECTS_MANEUVER) boonTypes = "maneuvering";
 
-			if (AFFECTS_SPEED) {
-				if (member.getShip().isFighter()) {
-					member.getShip().getMutableStats().getMaxSpeed().modifyPercent(BONUS_ID, bonus * MULT_SPEED * MULT_FIGHTERS);
-				} else {
-					member.getShip().getMutableStats().getMaxSpeed().modifyPercent(BONUS_ID, bonus * MULT_SPEED * MULT_SHIPS);
-				}
-			}
-			if (AFFECTS_MANEUVER) {
-				if (member.getShip().isFighter()) {
-					member.getShip().getMutableStats().getTurnAcceleration().modifyPercent(BONUS_ID, bonus * MULT_MANEUVER * MULT_FIGHTERS);
-					member.getShip().getMutableStats().getAcceleration().modifyPercent(BONUS_ID, bonus * MULT_MANEUVER * MULT_FIGHTERS);
-				} else {
-					member.getShip().getMutableStats().getTurnAcceleration().modifyPercent(BONUS_ID, bonus * MULT_MANEUVER * MULT_SHIPS);
-					member.getShip().getMutableStats().getAcceleration().modifyPercent(BONUS_ID, bonus * MULT_MANEUVER * MULT_SHIPS);
-				}
-			}
-		}
-		if (APPLY_TO_MISSILES) {
-			for (DeployedFleetMemberAPI member : deployed) {
-				if (member.getShip() == null) continue;
+		for (DeployedFleetMemberAPI member : deployed) {
+			var ship = member.getShip();
+			if (ship == null) continue;
+			var stats = ship.getMutableStats();
+			boolean fighter = ship.isFighter();
+			if ((APPLY_TO_FIGHTERS || !member.isFighterWing()) && (fighter ? APPLY_TO_FIGHTERS : APPLY_TO_SHIPS)) {
 				if (AFFECTS_SPEED) {
-					member.getShip().getMutableStats().getMissileMaxSpeedBonus().modifyPercent(BONUS_ID, bonus * MULT_SPEED * MULT_MISSILES);
+					stats.getMaxSpeed().modifyPercent(BONUS_ID, fighter ? values.fighterSpeed() : values.shipSpeed());
 				}
 				if (AFFECTS_MANEUVER) {
-					member.getShip().getMutableStats().getMissileAccelerationBonus().modifyPercent(BONUS_ID, bonus * MULT_MANEUVER * MULT_MISSILES);
-					member.getShip().getMutableStats().getMissileMaxTurnRateBonus().modifyPercent(BONUS_ID, bonus * MULT_MANEUVER * MULT_MISSILES);
-					member.getShip().getMutableStats().getMissileTurnAccelerationBonus().modifyPercent(BONUS_ID, bonus * MULT_MANEUVER * MULT_MISSILES);
+					float turn = fighter ? values.fighterTurn() : values.shipTurn();
+					stats.getTurnAcceleration().modifyPercent(BONUS_ID, turn);
+					stats.getAcceleration().modifyPercent(BONUS_ID, turn);
+				}
+			}
+			// Missile modifiers apply independently of the ship and fighter flags.
+			if (APPLY_TO_MISSILES) {
+				if (AFFECTS_SPEED) stats.getMissileMaxSpeedBonus().modifyPercent(BONUS_ID, values.missileSpeed());
+				if (AFFECTS_MANEUVER) {
+					stats.getMissileAccelerationBonus().modifyPercent(BONUS_ID, values.missileTurn());
+					stats.getMissileMaxTurnRateBonus().modifyPercent(BONUS_ID, values.missileTurn());
+					stats.getMissileTurnAccelerationBonus().modifyPercent(BONUS_ID, values.missileTurn());
 				}
 			}
 		}
-		
+
 		needsCleanup.add(manager);
 		
 		
-		if (manager.getOwner() == engine.getPlayerShip().getOwner()) {
+		if (engine.getPlayerShip() != null && manager.getOwner() == engine.getPlayerShip().getOwner()) {
 			//if (engine.getPlayerShip().isShuttlePod()) return;
 			
 			//float curr = engine.getPlayerShip().getMutableStats().getDynamic().getValue(Stats.COORDINATED_MANEUVERS_FLAT, 0f);

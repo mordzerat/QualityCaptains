@@ -136,3 +136,11 @@ We're back, baby!
 
 1.70
 - Duplicate fix for Carrier Group officer check.
+
+## 1.7.1 · Unofficial fork
+
+- Updated for Starsector 0.98.5a-RC10 and rebuilt with Mikohime's JDK 28 targeting Java 17.
+- Added optional xCORE Jobs API support for Electronic Warfare, Coordinated Maneuvers and Unbound gate surveys.
+- Reused deployed fleet lists and indexed settings and gate Intel entries.
+- Fixed speed and maneuver settings that previously used the missile multiplier.
+- Registered the fork's version file and retained Dal's mod ID and optional tier files.

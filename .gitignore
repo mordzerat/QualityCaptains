@@ -1,0 +1,29 @@
+# Local IDE and OS files
+.idea/
+.run/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Compiler and test output
+/out/
+/build/
+/target/
+.gradle/
+*.class
+*.log
+__pycache__/
+*.py[cod]
+
+# Keep runtime JARs. Local dependencies and packaged downloads stay out of Git.
+*.jar
+!/jars/*.jar
+/*.zip
+/*.rar
+/*.7z
+*.bak
+*~

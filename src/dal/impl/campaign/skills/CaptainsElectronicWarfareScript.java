@@ -51,9 +51,14 @@ public class CaptainsElectronicWarfareScript extends BaseEveryFrameCombatPlugin 
 	public static String penaltyStr;
 	public static ArrayList<String> penTypes;
 
+	private CombatEffects<CombatEffects.Penalty> effects;
+	private boolean workers;
 	private CombatEngineAPI engine;
 	public void init(CombatEngineAPI engine) {
 		this.engine = engine;
+		if (effects != null) effects.cancel();
+		effects = null;
+		workers = Global.getSettings().getModManager().isModEnabled("xcore");
 
 		penTypes = new ArrayList<String>();
 		penaltyStr = "";
@@ -98,26 +103,27 @@ public class CaptainsElectronicWarfareScript extends BaseEveryFrameCombatPlugin 
 			skipFrames = 20;
 		}
 		
+		// Allow the combat jobs API to activate before submitting during the initial HUD delay.
+		if (skipFrames != 20) {
+			effects = CombatEffects.prepare(effects, new CombatEffects.Ecm(TURRET_TURN_MULT, RECOIL_MULT, AUTOAIM_MULT, RANGE_MULT, MISSILE_TURN_MULT), workers);
+		}
 		if (skipFrames > 0) {
 			skipFrames--;
 			return;
 		}
 		
 		
-		int [] player = getTotalAndMaximum(engine.getFleetManager(0));
-		int [] enemy = getTotalAndMaximum(engine.getFleetManager(1));
-		
-		if (player == null || enemy == null) {
-			cleanUpIfNeeded(engine.getFleetManager(0));
-			cleanUpIfNeeded(engine.getFleetManager(1));
+		var allies = engine.getFleetManager(0);
+		var enemies = engine.getFleetManager(1);
+		if (allies == null || enemies == null) {
+			cleanUpIfNeeded(allies);
+			cleanUpIfNeeded(enemies);
 			return;
 		}
-
-		if (engine.getFleetManager(0) == null || engine.getFleetManager(1) == null) {
-			cleanUpIfNeeded(engine.getFleetManager(0));
-			cleanUpIfNeeded(engine.getFleetManager(1));
-			return;
-		}
+		var alliesDeployed = allies.getDeployedCopyDFM();
+		var enemiesDeployed = enemies.getDeployedCopyDFM();
+		int[] player = getTotalAndMaximum(allies, alliesDeployed);
+		int[] enemy = getTotalAndMaximum(enemies, enemiesDeployed);
 
 		float pTotal = player[0];
 		float pMax = player[1];
@@ -161,7 +167,7 @@ public class CaptainsElectronicWarfareScript extends BaseEveryFrameCombatPlugin 
 
 
 		if (playerPenalty > 0) {
-			applyPenalty(engine.getFleetManager(0), playerPenalty, eMax);
+			applyPenalty(allies, alliesDeployed, playerPenalty, eMax);
 
 			String sMax = "";
 			if (eMax <= playerPenalty) sMax = " (max)";
@@ -174,7 +180,7 @@ public class CaptainsElectronicWarfareScript extends BaseEveryFrameCombatPlugin 
 		}
 
 		if (enemyPenalty > 0) {
-			applyPenalty(engine.getFleetManager(1), enemyPenalty, pMax);
+			applyPenalty(enemies, enemiesDeployed, enemyPenalty, pMax);
 
 			String sMax = "";
 			if (pMax <= enemyPenalty) sMax = " (max)";
@@ -249,48 +255,51 @@ public class CaptainsElectronicWarfareScript extends BaseEveryFrameCombatPlugin 
 		 */
 	}
 	
-	private void applyPenalty(CombatFleetManagerAPI manager, float penalty, float maxPenalty) {
-		List<DeployedFleetMemberAPI> deployed = manager.getDeployedCopyDFM();
+	private void applyPenalty(CombatFleetManagerAPI manager, List<DeployedFleetMemberAPI> deployed,
+			float penalty, float maxPenalty) {
 		for (DeployedFleetMemberAPI member : deployed) {
 			if (!APPLY_TO_FIGHTERS) { if (member.isFighterWing()) continue; }
 			if (member.getShip() == null) continue;
 			if (!APPLY_TO_FIGHTERS) { if (member.getShip().isFighter()) continue; }
 			if (!APPLY_TO_SHIPS) { if (!member.getShip().isFighter()) continue; }
 			
-			float currPenalty = penalty * member.getShip().getMutableStats().getDynamic().getValue(Stats.ELECTRONIC_WARFARE_PENALTY_MULT);
-			currPenalty = member.getShip().getMutableStats().getDynamic().getValue(Stats.ELECTRONIC_WARFARE_PENALTY_MOD, currPenalty);
+			var stats = member.getShip().getMutableStats();
+			var dynamic = stats.getDynamic();
+			float currPenalty = penalty * dynamic.getValue(Stats.ELECTRONIC_WARFARE_PENALTY_MULT);
+			currPenalty = dynamic.getValue(Stats.ELECTRONIC_WARFARE_PENALTY_MOD, currPenalty);
 			if (currPenalty < 0) currPenalty = 0;
 			
-			float maxMod = penalty * member.getShip().getMutableStats().getDynamic().getValue(Stats.ELECTRONIC_WARFARE_PENALTY_MAX_FOR_SHIP_MOD, 0);
+			float maxMod = penalty * dynamic.getValue(Stats.ELECTRONIC_WARFARE_PENALTY_MAX_FOR_SHIP_MOD, 0);
 			float currMax = maxPenalty + maxMod;
 			if (currPenalty > currMax) {
 				currPenalty = currMax;
 			}
+			var values = effects.at(currPenalty);
 			if (APPLY_TO_TURRETS) {
 				if (APPLIES_TO_TURRET_TURNRATE) {
-					member.getShip().getMutableStats().getBeamWeaponTurnRateBonus().modifyMult(PENALTY_ID, 1f - TURRET_TURN_MULT * currPenalty/100f);
+					stats.getBeamWeaponTurnRateBonus().modifyMult(PENALTY_ID, values.turnRate());
 				}
 				if (APPLIES_TO_RECOIL) {
-					member.getShip().getMutableStats().getRecoilPerShotMult().modifyMult(PENALTY_ID, 1f + RECOIL_MULT * currPenalty/100f);
-					member.getShip().getMutableStats().getRecoilDecayMult().modifyMult(PENALTY_ID, 1f - RECOIL_MULT * currPenalty/100f);
-					member.getShip().getMutableStats().getMaxRecoilMult().modifyMult(PENALTY_ID, 1f + RECOIL_MULT * currPenalty/100f);
+					stats.getRecoilPerShotMult().modifyMult(PENALTY_ID, values.recoil());
+					stats.getRecoilDecayMult().modifyMult(PENALTY_ID, values.decay());
+					stats.getMaxRecoilMult().modifyMult(PENALTY_ID, values.recoil());
 				}
 				if (APPLIES_TO_AUTOAIM) {
-					member.getShip().getMutableStats().getAutofireAimAccuracy().modifyMult(PENALTY_ID, 1f - AUTOAIM_MULT * currPenalty/100f);
+					stats.getAutofireAimAccuracy().modifyMult(PENALTY_ID, values.aim());
 				}
 				if (APPLIES_TO_RANGE) {
-					member.getShip().getMutableStats().getBallisticWeaponRangeBonus().modifyMult(PENALTY_ID, 1f - RANGE_MULT * currPenalty/100f);
-					member.getShip().getMutableStats().getEnergyWeaponRangeBonus().modifyMult(PENALTY_ID, 1f - RANGE_MULT * currPenalty/100f);
+					stats.getBallisticWeaponRangeBonus().modifyMult(PENALTY_ID, values.range());
+					stats.getEnergyWeaponRangeBonus().modifyMult(PENALTY_ID, values.range());
 				}
 			}
 			if (APPLY_TO_MISSILES) {
 				if (APPLIES_TO_RANGE) {
-					member.getShip().getMutableStats().getMissileWeaponRangeBonus().modifyMult(PENALTY_ID, 1f - RANGE_MULT * currPenalty/100f);
+					stats.getMissileWeaponRangeBonus().modifyMult(PENALTY_ID, values.range());
 				}
 				if (APPLIES_TO_MISSILE_TURNRATE) {
-					member.getShip().getMutableStats().getMissileAccelerationBonus().modifyMult(PENALTY_ID, 1f - MISSILE_TURN_MULT * currPenalty/100f);
-					member.getShip().getMutableStats().getMissileMaxTurnRateBonus().modifyMult(PENALTY_ID, 1f - MISSILE_TURN_MULT * currPenalty/100f);
-					member.getShip().getMutableStats().getMissileTurnAccelerationBonus().modifyMult(PENALTY_ID, 1f - MISSILE_TURN_MULT * currPenalty/100f);
+					stats.getMissileAccelerationBonus().modifyMult(PENALTY_ID, values.missile());
+					stats.getMissileMaxTurnRateBonus().modifyMult(PENALTY_ID, values.missile());
+					stats.getMissileTurnAccelerationBonus().modifyMult(PENALTY_ID, values.missile());
 				}
 			}
 		}
@@ -338,7 +347,7 @@ public class CaptainsElectronicWarfareScript extends BaseEveryFrameCombatPlugin 
 		}
 	}
 	
-	private int [] getTotalAndMaximum(CombatFleetManagerAPI manager) {
+	private int[] getTotalAndMaximum(CombatFleetManagerAPI manager, List<DeployedFleetMemberAPI> deployed) {
 //		PersonAPI commander = manager.getFleetCommander();
 //		if (commander == null) {
 //			return null;
@@ -352,14 +361,11 @@ public class CaptainsElectronicWarfareScript extends BaseEveryFrameCombatPlugin 
 		
 		
 		float total = 0f;
-		List<DeployedFleetMemberAPI> deployed = manager.getDeployedCopyDFM();
-		float canCounter = 0f;
 		for (DeployedFleetMemberAPI member : deployed) {
 			if (member.isFighterWing()) continue;
-			if (member.isStationModule()) continue;
+			if (member.isStationModule() || member.getShip() == null) continue;
 			float curr = member.getShip().getMutableStats().getDynamic().getValue(Stats.ELECTRONIC_WARFARE_FLAT, 0f);
 			total += curr;
-			canCounter += member.getShip().getMutableStats().getDynamic().getValue(Stats.SHIP_BELONGS_TO_FLEET_THAT_CAN_COUNTER_EW, 0f);
 		}
 		
 		for (BattleObjectiveAPI obj : engine.getObjectives()) {
@@ -368,10 +374,7 @@ public class CaptainsElectronicWarfareScript extends BaseEveryFrameCombatPlugin 
 			}
 		}
 
-		int counter = 0;
-		if (canCounter > 0) counter = 1;
-
-		return new int [] {(int) total, (int) max, counter};
+		return new int[] {(int) total, (int) max};
 	}
 
 	
